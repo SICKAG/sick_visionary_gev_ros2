@@ -45,6 +45,7 @@ public:
                                                    const std::string& paramName) override;
   ParameterOrError<float> getCameraParameterFloat(const std::string& featureName,
                                                   const std::string& paramName) override;
+  ParameterOrError<std::vector<std::pair<std::string, std::string>>> getOperationDomainStatus() override;
   bool isComponentActive(const std::string& compName) override;
   std::string getComponentPixelFormat(const std::string& component) override;
 

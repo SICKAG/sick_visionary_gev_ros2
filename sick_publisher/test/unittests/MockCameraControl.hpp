@@ -29,6 +29,10 @@ public:
   MOCK_METHOD(ParameterOrError<std::string>, getCameraParameter, (const std::string&), (override));
   MOCK_METHOD(ParameterOrError<std::string>, getCameraParameter, (const std::string&, const std::string&), (override));
   MOCK_METHOD(ParameterOrError<float>, getCameraParameterFloat, (const std::string&, const std::string&), (override));
+  MOCK_METHOD((ParameterOrError<std::vector<std::pair<std::string, std::string>>>),
+              getOperationDomainStatus,
+              (),
+              (override));
   MOCK_METHOD(bool, isComponentActive, (const std::string&), (override));
   MOCK_METHOD(std::string, getComponentPixelFormat, (const std::string&), (override));
 };

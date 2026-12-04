@@ -22,6 +22,7 @@
 #else
   #include <cv_bridge/cv_bridge.hpp>
 #endif
+#include <diagnostic_msgs/msg/key_value.hpp>
 #include <geometry_msgs/msg/transform_stamped.hpp>
 #include <opencv2/core.hpp>
 #include <rcl_interfaces/msg/set_parameters_result.hpp>
@@ -351,11 +352,59 @@ void VisionaryPublisher::onPublishCamInfo(const rclcpp::Time& timeStamp)
 
 void VisionaryPublisher::publishDiagnostics()
 {
+  // The camera loop runs at frame rate: poll and publish at kDiagnosticsPeriod.
+  const auto now = std::chrono::steady_clock::now();
+  if (m_lastDiagnosticsTime != std::chrono::steady_clock::time_point{} && now - m_lastDiagnosticsTime < kDiagnosticsPeriod)
+  {
+    return;
+  }
+  m_lastDiagnosticsTime = now;
+
   auto diagnosticsStatus = diagnostic_msgs::msg::DiagnosticStatus();
-  diagnosticsStatus.level = 0;
+  diagnosticsStatus.level = diagnostic_msgs::msg::DiagnosticStatus::OK;
   diagnosticsStatus.name = m_camModelName;
-  diagnosticsStatus.message = "To be filled with ok/warn/error msg";
+  diagnosticsStatus.message = "OK";
   diagnosticsStatus.hardware_id = std::to_string(m_serialNumber);
+
+  auto domainStatusResult = m_cameraControl->getOperationDomainStatus();
+  if (domainStatusResult.isSuccess())
+  {
+    std::string issues;
+    for (const auto& [domain, status] : domainStatusResult.getSuccess())
+    {
+      diagnostic_msgs::msg::KeyValue keyValue;
+      keyValue.key = domain;
+      keyValue.value = status;
+      diagnosticsStatus.values.push_back(keyValue);
+
+      if (status == "Ready")
+      {
+        continue;
+      }
+      if (!issues.empty())
+      {
+        issues += ", ";
+      }
+      issues += domain + ": " + status;
+      if (status == "Warning")
+      {
+        diagnosticsStatus.level = std::max(diagnosticsStatus.level, diagnostic_msgs::msg::DiagnosticStatus::WARN);
+      }
+      else
+      {
+        diagnosticsStatus.level = diagnostic_msgs::msg::DiagnosticStatus::ERROR;
+      }
+    }
+    if (!issues.empty())
+    {
+      diagnosticsStatus.message = issues;
+    }
+  }
+  else
+  {
+    diagnosticsStatus.level = diagnostic_msgs::msg::DiagnosticStatus::STALE;
+    diagnosticsStatus.message = domainStatusResult.getError()->getMessage();
+  }
 
   m_diagnosticsPub->publish(diagnosticsStatus);
 }

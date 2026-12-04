@@ -5,7 +5,9 @@
 #define SICK_PUBLISHER_INCLUDE_SICK_PUBLISHER_ICAMERACONTROL_HPP
 
 #include <memory>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include <base/ErrorCode.hpp>
 #include <base/ErrorTrace.hpp>
@@ -74,6 +76,18 @@ public:
   /// @return Parameter value as float or ErrorCode
   virtual ParameterOrError<float> getCameraParameterFloat(const std::string& featureName,
                                                           const std::string& paramName) = 0;
+
+  /// @brief Read the device operation status per monitored domain.
+  ///
+  /// Cameras exposing the GenICam DeviceOperationDomainSelector /
+  /// DeviceOperationDomainStatus features (e.g. Visionary-B Two:
+  /// Temperature, ElectricalConnectivity, ImageAcquisition) report here the
+  /// health of each domain as one of Ready / Warning / Error / FatalError /
+  /// NotReady. An ImageAcquisition warning is raised, among others, when the
+  /// imager is blocked (dirty or occluded lens).
+  /// @return Pairs of (domain, status); empty when the camera does not
+  ///         implement the feature. ErrorCode on communication failure.
+  virtual ParameterOrError<std::vector<std::pair<std::string, std::string>>> getOperationDomainStatus() = 0;
 
   /// @brief Check if component is activated through the config file.
   /// @param compName Name of the component.
