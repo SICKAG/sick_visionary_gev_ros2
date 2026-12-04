@@ -230,6 +230,50 @@ ParameterOrError<float> CameraControl::getCameraParameterFloat(const std::string
   }
 }
 
+ParameterOrError<std::vector<std::pair<std::string, std::string>>> CameraControl::getOperationDomainStatus()
+{
+  if (!m_iCamera->isConnected())
+  {
+    return SICK_CONNECTION_FAILED("Connect to camera before requesting parameter.");
+  }
+  std::vector<std::pair<std::string, std::string>> domainStatus;
+  try
+  {
+    if (!m_anyParameters->isImplemented("DeviceOperationDomainSelector") ||
+        !m_anyParameters->isImplemented("DeviceOperationDomainStatus"))
+    {
+      // Camera does not expose per-domain device status: not an error.
+      return domainStatus;
+    }
+    for (const auto& entryId : m_anyParameters->getEntryIdsForEnum("DeviceOperationDomainSelector"))
+    {
+      const auto domain = m_anyParameters->getEnumEntrySymbolicName(entryId);
+      try
+      {
+        m_anyParameters->setEnum("DeviceOperationDomainSelector", domain);
+        domainStatus.emplace_back(domain, m_anyParameters->getValueAsString("DeviceOperationDomainStatus"));
+      }
+      catch (const genistream::DisconnectedException&)
+      {
+        throw;
+      }
+      catch (const genistream::GenIStreamException&)
+      {
+        // Entry not selectable on this device/firmware: skip it.
+      }
+    }
+    return domainStatus;
+  }
+  catch (const genistream::DisconnectedException&)
+  {
+    return SICK_CONNECTION_FAILED("Connect to camera before requesting parameter.");
+  }
+  catch (const genistream::GenIStreamException& ex)
+  {
+    return SICK_PARAM_FAILED("Parameter is not accessible or doesn't exist:" + std::string(ex.what()));
+  }
+}
+
 bool CameraControl::isComponentActive(const std::string& compName)
 {
   m_anyParameters->setEnum("ComponentSelector", compName);

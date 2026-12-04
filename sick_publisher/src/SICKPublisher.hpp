@@ -4,6 +4,7 @@
 #ifndef SICK_PUBLISHER_SRC_SICKPUBLISHER_HPP
 #define SICK_PUBLISHER_SRC_SICKPUBLISHER_HPP
 
+#include <chrono>
 #include <memory>
 #include <string>
 #include <utility>
@@ -150,6 +151,12 @@ private:
 
   // Timers
   rclcpp::TimerBase::SharedPtr m_cameraLoopTimer;
+
+  // Diagnostics
+  /// The camera loop runs at frame rate; the device status is polled and
+  /// published at this slower period.
+  static constexpr std::chrono::seconds kDiagnosticsPeriod{1};
+  std::chrono::steady_clock::time_point m_lastDiagnosticsTime{};
 
   // Logging
   std::string m_logNodeName{std::string(this->get_namespace()) + '/' + std::string(this->get_name())};
